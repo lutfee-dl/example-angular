@@ -1,0 +1,122 @@
+<div class="container">
+  <div class="header-section">
+    <h2>Employee Management</h2>
+    <div class="header-actions">
+        <input type="text" class="search-box" placeholder="Search..." 
+               [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)">
+        <button class="btn btn-add" (click)="openCreate()">+ Add New</button>
+    </div>
+  </div>
+
+  @if (isLoading() && !showModal()) {
+    <div class="loading">Loading...</div>
+  }
+
+  @if (!isLoading() || dataList().length > 0) {
+    <div class="table-responsive">
+      <table class="table">
+        <thead>
+          <tr>
+            <th (click)="onSort('EmployeeKey')" class="sortable" style="width: 70px;">
+                ID 
+                @if(sortColumn() === 'EmployeeKey') {
+                    <span class="sort-arrow">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                }
+            </th>
+            @for (field of formFields; track field.key) {
+               @if (field.type !== 'checkbox') { 
+                 <th (click)="onSort(field.key)" class="sortable">
+                    {{ field.label }}
+                    @if(sortColumn() === field.key) {
+                        <span class="sort-arrow">{{ sortDirection() === 'asc' ? '▲' : '▼' }}</span>
+                    }
+                 </th> 
+               }
+            }
+            <th class="text-center">Status</th>
+            <th class="text-center">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of filteredList(); track item.EmployeeKey) {
+            <tr>
+              <td>{{ item.EmployeeKey }}</td>
+              
+              @for (field of formFields; track field.key) {
+                @if (field.type !== 'checkbox') {
+                  <td>{{ $any(item)[field.key] }}</td>
+                }
+              }
+
+              <td class="text-center">
+                 @if ($any(item)['NameStyle']) {
+                    <span class="badge badge-inactive">Inactive</span>
+                 } @else {
+                    <span class="badge badge-active">Active</span>
+                 }
+              </td>
+
+              <td class="text-center action-col">
+                <button class="btn btn-sm btn-info" (click)="openDetail(item.EmployeeKey)">View</button>
+                <button class="btn btn-sm btn-edit" (click)="openEdit(item.EmployeeKey)">Edit</button>
+                <button class="btn btn-sm btn-delete" (click)="onDelete(item)">Delete</button>
+              </td>
+            </tr>
+          }
+          
+          @if(filteredList().length === 0 && dataList().length > 0) {
+              <tr><td [attr.colspan]="formFields.length + 3" class="text-center">No results found</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@if (showModal()) {
+  <div class="modal-backdrop">
+    <div class="modal-content">
+      <h3>
+          @if(isViewMode()) { View Detail }
+          @else if(isEditMode()) { Edit Employee }
+          @else { Create New Employee }
+      </h3>
+      
+      <form [formGroup]="employeeForm" (ngSubmit)="onSubmit()">
+        <div class="form-grid">
+            @for (field of formFields; track field.key) {
+              <div class="form-group" [class.full-width]="field.type === 'checkbox'">
+                <label>{{ field.label }} 
+                    @if(field.required && !isViewMode()){ <span class="required">*</span> }
+                </label>
+
+                @if (field.type === 'checkbox') {
+                    <div class="checkbox-wrapper">
+                        <input type="checkbox" [formControlName]="field.key"> 
+                        <span>Yes / No</span>
+                    </div>
+                } @else {
+                    <input [type]="field.type" 
+                           [formControlName]="field.key" 
+                           class="form-control"
+                           [attr.maxlength]="field.maxLength">
+                }
+              </div>
+            }
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="onClose()">
+            {{ isViewMode() ? 'Close' : 'Cancel' }}
+          </button>
+          
+          @if(!isViewMode()) {
+            <button type="submit" class="btn btn-success" [disabled]="employeeForm.invalid">
+                {{ isEditMode() ? 'Update' : 'Save' }}
+            </button>
+          }
+        </div>
+      </form>
+    </div>
+  </div>
+}

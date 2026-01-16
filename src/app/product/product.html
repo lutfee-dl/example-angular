@@ -1,0 +1,100 @@
+<div class="container">
+  <div class="header-section">
+    <h2>Product management</h2>
+    <div class="header-actions">
+      <div class="search-wrapper">
+        <input type="text" class="search-box" placeholder="Search product..." 
+               [ngModel]="searchTerm()" (ngModelChange)="searchTerm.set($event)">
+      </div>
+      <button class="btn btn-add" (click)="openCreate()">+ New Product</button>
+    </div>
+  </div>
+
+  @if (isLoading() && !showModal()) {
+    <div class="loading-state">
+      <div class="spinner"></div> Loading...
+    </div>
+  }
+
+  @if (!isLoading()) {
+    
+    <div class="product-grid">
+      @for (item of filteredList(); track item.ProductKey) {
+        <div class="card" >
+          <div class="card-image-wrapper">
+            <img [src]="getImgSrc(item.LargePhoto)" alt="Product" (click)="openDetail(item)"/>
+            @if(item.Color && item.Color !== 'NA') {
+                <span class="badge-color">{{ item.Color }}</span>
+            }
+          </div>
+
+          <div class="card-body">
+            <h3 class="card-title" title="{{ item.EnglishProductName }}">{{ item.EnglishProductName }}</h3>
+            
+            <div class="card-info">
+              <span class="price">
+                {{ item.ListPrice ? (item.ListPrice | number:'1.2-2') + ' ฿' : 'N/A' }}
+              </span>
+              <span class="stock">Stock: {{ item.SafetyStockLevel }}</span>
+            </div>
+          </div>
+
+          <div class="card-footer">
+             <button class="btn btn-primary view" (click)="openDetail(item)" title="View">View</button>
+             <button class="btn btn-warning edit" (click)="openEdit(item)" title="Edit">Edit</button>
+             <button class="btn btn-danger delete" (click)="onDelete(item)" title="Delete">Delete</button>
+          </div>
+        </div>
+      }
+    </div>
+
+    @if(filteredList().length === 0) {
+        <div class="empty-state">
+            <p>No products found matching your search.</p>
+        </div>
+    }
+  }
+</div>
+
+@if (showModal()) {
+  <div class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>
+          @if(isViewMode()) { Product Details }
+          @else if(isEditMode()) { Edit Product }
+          @else { New Product }
+        </h3>
+        <button class="btn-close-icon" (click)="onClose()">×</button>
+      </div>
+      
+      <form [formGroup]="productForm" (ngSubmit)="onSubmit()">
+        <div class="form-grid">
+          @for (field of formFields; track field.key) {
+            <div class="form-group">
+              <label>{{ field.label }} 
+                @if(field.required && !isViewMode()){ <span class="required">*</span> }
+              </label>
+              <input [type]="field.type" 
+                     [formControlName]="field.key" 
+                     class="form-control"
+                     [class.is-invalid]="productForm.get(field.key)?.invalid && productForm.get(field.key)?.touched">
+            </div>
+          }
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" (click)="onClose()">Cancel</button>
+            @if (isViewMode()) {
+              <button type="button" class="btn btn-warning edit" (click)="enableEditMode()">
+                Edit
+              </button>
+          }
+          @if(!isViewMode()) {
+            <button type="submit" class="btn btn-success" [disabled]="productForm.invalid">Save</button>
+          }
+        </div>
+      </form>
+    </div>
+  </div>
+}
